@@ -802,29 +802,37 @@ def calculate_factor_half_life(
     # This is a simplified version - in practice you'd track rolling IC
     # For now, we'll estimate from autocorrelation of factor returns
     
-    if len(factor_returns) < 10:
-        return periods_per_year  # Default to 1 year if not enough data
+    # Drop NaN values
+    clean = factor_returns.dropna()
+    if len(clean) < 10:
+        return np.nan  # Not enough data for reliable estimate
     
     # Calculate autocorrelation at different lags
-    max_lag = min(len(factor_returns) // 2, 252)  # Don't go beyond half the data or 1 year
+    max_lag = min(len(clean) // 2, 252)  # Don't go beyond half the data or 1 year
     autocorrs = []
     
     for lag in range(1, max_lag + 1):
-        if len(factor_returns) > lag:
-            corr = factor_returns.autocorr(lag=lag)
-            if not np.isnan(corr):
-                autocorrs.append(corr)
-            else:
-                autocorrs.append(0)
+        if len(clean) > lag:
+            corr = clean.autocorr(lag=lag)
+            if np.isnan(corr):
+                break
+            autocorrs.append(corr)
         else:
-            autocorrs.append(0)
-    
-    # Find lag where autocorrelation drops to 0.5
-    half_life = periods_per_year  # Default
-    for lag, corr in enumerate(autocorrs, 1):
-        if corr <= 0.5:
-            half_life = lag
             break
+    
+    if len(autocorrs) < 2:
+        return np.nan
+    
+    # Fit exponential decay: acf = exp(-lag / half_life)
+    lags = np.arange(1, len(autocorrs) + 1)
+    log_acfs = np.log(np.abs(autocorrs) + 1e-8)
+    
+    if np.all(np.isnan(log_acfs)):
+        return np.nan
+    
+    # Linear regression: log(acf) = -lag / half_life
+    slope, _, _, _, _ = stats.linregress(lags, log_acfs)
+    half_life = -1 / slope if slope < 0 else np.nan
     
     return half_life
 
