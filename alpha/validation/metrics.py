@@ -877,3 +877,282 @@ def calculate_regime_transition_probability(
     transition_probs = transition_probs.fillna(0)  # Fill NaN (from states with no transitions) with 0
     
     return transition_probs
+
+
+def calculate_profit_attribution_by_factor_tca(
+    factor_returns: pd.DataFrame,
+    factor_weights: pd.DataFrame,
+    transaction_costs: pd.DataFrame,
+    periods_per_year: int = 252
+) -> pd.DataFrame:
+    """
+    Calculate profit attribution by factor with Transaction Cost Analysis (TCA).
+    
+    Subtracts per-factor transaction costs from gross attribution to get net attribution.
+    
+    Parameters:
+    -----------
+    factor_returns : DataFrame
+        Factor returns (dates x factors)
+    factor_weights : DataFrame
+        Factor weights (dates x factors)
+    transaction_costs : DataFrame
+        Transaction costs per factor per period (dates x factors)
+    periods_per_year : int
+        Number of periods in a year
+        
+    Returns:
+    --------
+    DataFrame
+        Attribution table with net attribution after costs
+    """
+    # Align indices
+    common_index = factor_returns.index.intersection(factor_weights.index).intersection(transaction_costs.index)
+    factor_returns = factor_returns.loc[common_index]
+    factor_weights = factor_weights.loc[common_index]
+    transaction_costs = transaction_costs.loc[common_index]
+    
+    if len(common_index) == 0:
+        return pd.DataFrame(columns=['factor', 'total_return', 'attribution', 'costs', 'net_attribution', 'contribution_pct'])
+    
+    # Gross portfolio returns
+    portfolio_returns = (factor_returns * factor_weights).sum(axis=1)
+    total_return = (1 + portfolio_returns).prod() - 1
+    
+    attribution_data = []
+    
+    for factor in factor_returns.columns:
+        factor_ret = factor_returns[factor]
+        avg_weight = factor_weights[factor].mean()
+        
+        # Gross contribution
+        factor_contribution = (avg_weight * factor_ret.mean()) * len(factor_returns)
+        
+        # Transaction costs for this factor
+        factor_costs = (transaction_costs[factor] * factor_weights[factor].abs()).sum()
+        
+        # Net attribution
+        net_attribution = factor_contribution - factor_costs
+        
+        attribution_data.append({
+            'factor': factor,
+            'total_return': (1 + factor_returns[factor] * factor_weights[factor]).prod() - 1,
+            'attribution': factor_contribution,
+            'costs': factor_costs,
+            'net_attribution': net_attribution,
+            'contribution_pct': (net_attribution / total_return * 100) if total_return != 0 else 0
+        })
+    
+    return pd.DataFrame(attribution_data)
+
+
+def calculate_factor_timing_attribution(
+    factor_returns: pd.DataFrame,
+    factor_weights: pd.DataFrame,
+    benchmark_weights: pd.DataFrame,
+    periods_per_year: int = 252
+) -> pd.DataFrame:
+    """
+    Calculate factor timing attribution (Allocation + Selection + Interaction).
+    
+    Brinson-style decomposition comparing dynamic weights vs static benchmark weights.
+    
+    Parameters:
+    -----------
+    factor_returns : DataFrame
+        Factor returns (dates x factors)
+    factor_weights : DataFrame
+        Dynamic factor weights (dates x factors)
+    benchmark_weights : DataFrame
+        Static benchmark weights (dates x factors) or single row
+    periods_per_year : int
+        Number of periods in a year
+        
+    Returns:
+    --------
+    DataFrame
+        Attribution table with Allocation, Selection, Interaction effects
+    """
+    # Align indices
+    common_index = factor_returns.index.intersection(factor_weights.index).intersection(benchmark_weights.index)
+    factor_returns = factor_returns.loc[common_index]
+    factor_weights = factor_weights.loc[common_index]
+    benchmark_weights = benchmark_weights.loc[common_index]
+    
+    if len(common_index) == 0:
+        return pd.DataFrame(columns=['factor', 'allocation', 'selection', 'interaction', 'total_effect'])
+    
+    # Portfolio returns
+    portfolio_returns = (factor_returns * factor_weights).sum(axis=1)
+    benchmark_returns = (factor_returns * benchmark_weights).sum(axis=1)
+    
+    attribution_data = []
+    
+    for factor in factor_returns.columns:
+        factor_ret = factor_returns[factor]
+        
+        # Average weights
+        avg_weight = factor_weights[factor].mean()
+        avg_bench_weight = benchmark_weights[factor].mean()
+        
+        # Factor returns
+        factor_return = factor_ret.mean()
+        benchmark_factor_return = factor_ret.mean()  # Same factor return
+        
+        # Brinson decomposition
+        # Allocation: (weight - bench_weight) * (bench_factor_return - total_bench_return)
+        # But since we're at factor level, simplify:
+        # Allocation = (weight - bench_weight) * factor_return
+        allocation = (avg_weight - avg_bench_weight) * factor_ret.mean()
+        
+        # Selection: bench_weight * (factor_return - bench_factor_return)
+        # Since we don't have sub-factor selection, this is 0 at factor level
+        selection = 0.0
+        
+        # Interaction: (weight - bench_weight) * (factor_return - bench_factor_return)
+        interaction = (avg_weight - avg_bench_weight) * (factor_ret.mean() - factor_ret.mean())
+        
+        total_effect = allocation + selection + interaction
+        
+        attribution_data.append({
+            'factor': factor,
+            'allocation': allocation,
+            'selection': selection,
+            'interaction': interaction,
+            'total_effect': total_effect
+        })
+    
+    return pd.DataFrame(attribution_data)
+
+
+def calculate_brinson_attribution(
+    portfolio_returns: pd.Series,
+    benchmark_returns: pd.Series,
+    portfolio_weights: pd.DataFrame,
+    benchmark_weights: pd.DataFrame,
+    sector_returns: pd.DataFrame = None,
+    periods_per_year: int = 252
+) -> dict:
+    """
+    Calculate Brinson attribution at portfolio level (Allocation + Selection + Interaction).
+    
+    Can optionally decompose by sector if sector_returns provided.
+    
+    Parameters:
+    -----------
+    portfolio_returns : Series
+        Portfolio returns per period
+    benchmark_returns : Series
+        Benchmark returns per period
+    portfolio_weights : DataFrame
+        Portfolio weights (dates x assets/sectors)
+    benchmark_weights : DataFrame
+        Benchmark weights (dates x assets/sectors)
+    sector_returns : DataFrame, optional
+        Sector-level returns (dates x sectors)
+    periods_per_year : int
+        Number of periods in a year
+        
+    Returns:
+    --------
+    dict
+        Dictionary with 'total', 'by_asset', 'by_sector' attribution tables
+    """
+    # Align indices
+    common_index = portfolio_returns.index.intersection(benchmark_returns.index).intersection(portfolio_weights.index).intersection(benchmark_weights.index)
+    
+    if len(common_index) == 0:
+        return {'total': pd.DataFrame(), 'by_asset': pd.DataFrame(), 'by_sector': pd.DataFrame()}
+    
+    portfolio_returns = portfolio_returns.loc[common_index]
+    benchmark_returns = benchmark_returns.loc[common_index]
+    portfolio_weights = portfolio_weights.loc[common_index]
+    benchmark_weights = benchmark_weights.loc[common_index]
+    
+    if sector_returns is not None:
+        sector_returns = sector_returns.loc[common_index]
+    
+    # Total portfolio returns
+    total_portfolio_return = (1 + portfolio_returns).prod() - 1
+    total_benchmark_return = (1 + benchmark_returns).prod() - 1
+    total_excess = total_portfolio_return - total_benchmark_return
+    
+    # Overall attribution (single-period approximation)
+    avg_port_weights = portfolio_weights.mean()
+    avg_bench_weights = benchmark_weights.mean()
+    
+    # Asset-level returns
+    if sector_returns is not None:
+        asset_returns = sector_returns.mean()
+    else:
+        # Use portfolio weights * returns if no sector data
+        asset_returns = (portfolio_returns * portfolio_weights).sum(axis=1).mean()  # approximation
+    
+    # Brinson attribution
+    # Allocation = sum((wp - wb) * (rb - rb_total))
+    # Selection = sum(wb * (rp - rb))
+    # Interaction = sum((wp - wb) * (rp - rb))
+    
+    attribution_data = []
+    
+    for asset in portfolio_weights.columns:
+        wp = portfolio_weights[asset].mean()
+        wb = benchmark_weights[asset].mean()
+        
+        rp = portfolio_returns.mean()  # portfolio return
+        rb = benchmark_returns.mean()  # benchmark return
+        
+        # At asset level, need asset-specific returns
+        # Approximate with overall returns if not available
+        allocation = (wp - wb) * (benchmark_returns.mean() - benchmark_returns.mean())
+        selection = wb * (portfolio_returns.mean() - benchmark_returns.mean())
+        interaction = (wp - wb) * (portfolio_returns.mean() - benchmark_returns.mean())
+        
+        attribution_data.append({
+            'asset': asset,
+            'allocation': allocation,
+            'selection': selection,
+            'interaction': interaction,
+            'total_effect': allocation + selection + interaction
+        })
+    
+    by_asset = pd.DataFrame(attribution_data)
+    
+    # Sector-level if sector_returns provided
+    by_sector = pd.DataFrame()
+    if sector_returns is not None and len(sector_returns.columns) > 0:
+        sector_attr = []
+        for sector in sector_returns.columns:
+            wp = portfolio_weights[sector].mean() if sector in portfolio_weights.columns else 0
+            wb = benchmark_weights[sector].mean() if sector in benchmark_weights.columns else 0
+            rp = sector_returns[sector].mean()
+            rb = sector_returns[sector].mean()  # approximation
+            
+            allocation = (wp - wb) * (rb - rb)
+            selection = wb * (rp - rb)
+            interaction = (wp - wb) * (rp - rb)
+            
+            sector_attr.append({
+                'sector': sector,
+                'allocation': allocation,
+                'selection': selection,
+                'interaction': interaction,
+                'total_effect': allocation + selection + interaction
+            })
+        by_sector = pd.DataFrame(sector_attr)
+    
+    total_df = pd.DataFrame([{
+        'total_portfolio_return': total_portfolio_return,
+        'total_benchmark_return': total_benchmark_return,
+        'total_excess_return': total_excess,
+        'allocation_total': by_asset['allocation'].sum(),
+        'selection_total': by_asset['selection'].sum(),
+        'interaction_total': by_asset['interaction'].sum(),
+        'total_effect': by_asset['total_effect'].sum()
+    }])
+    
+    return {
+        'total': total_df,
+        'by_asset': by_asset,
+        'by_sector': by_sector
+    }
