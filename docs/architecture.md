@@ -138,6 +138,90 @@ The modular design allows for easy extension:
 - Add new data providers (websocket, REST, file-based)
 - Customize risk rules without changing core logic
 
+## Profit Attribution Engine
+
+### Overview
+Post-trade performance decomposition using Brinson-style attribution across multiple dimensions.
+
+### Components
+
+#### Factor Attribution
+- Brinson-style decomposition: Allocation + Selection
+- Inputs: Factor returns (assets × factors), Factor weights (assets × factors)
+- Output: Per-factor contribution, % of total return
+
+#### Regime Attribution
+- Performance decomposition by market regime (trend_up, trend_down, chop)
+- Inputs: Period returns, Regime labels
+- Output: Per-regime total/annualized return, contribution %
+
+#### Model Attribution
+- Ensemble model contribution via IC-weighting
+- Inputs: Model predictions, Actual returns, Model weights
+- Output: IC per model, weighted attribution, contribution %
+
+#### Factor Half-Life Analysis
+- Autocorrelation decay estimation
+- Inputs: Factor return series
+- Output: Half-life in periods
+
+#### Regime Transition Matrix
+- Markov transition probabilities
+- Inputs: Historical regime sequence
+- Output: Probability matrix (from × to)
+
+### Data Flow
+1. Factor returns generated from market data
+2. Regime labels from trend signal
+3. Model predictions from ensemble
+4. Attribution functions compute contributions
+5. Results displayed in notebook cells 14-17
+
+### Integration Points
+- `alpha/validation/metrics.py`: Core functions
+- `examples/profit_attribution_demo.py`: Standalone usage
+- `alpha_model.ipynb` cells 14-17: Notebook integration
+
+### Configuration
+- `periods_per_year`: 252 (daily), 12 (monthly), 52 (weekly)
+- Half-life max lag: 252 (default)
+- Regime detection threshold: configurable via `settings.yaml`
+
+### New Enhanced Attribution Functions (v0.2.0+)
+
+#### Transaction-Cost-Aware Factor Attribution
+```python
+calculate_profit_attribution_by_factor_tca(
+    factor_returns, factor_weights, transaction_costs
+)
+```
+- Subtracts per-factor transaction costs from gross attribution
+- Cost model: `turnover * cost_per_trade` per factor
+- Output: net attribution after costs
+
+#### Factor Timing Attribution
+```python
+calculate_factor_timing_attribution(
+    factor_returns, factor_weights, 
+    benchmark_weights
+)
+```
+- Brinson-style: Allocation + Selection + Interaction
+- Compare dynamic weights vs static benchmark weights
+- Output: timing alpha per factor
+
+#### Portfolio-Level Brinson Attribution
+```python
+calculate_brinson_attribution(
+    portfolio_returns, benchmark_returns,
+    portfolio_weights, benchmark_weights,
+    sector_returns=None
+)
+```
+- Classic Brinson: Allocation + Selection + Interaction
+- Optional sector decomposition
+- Returns dict: `total`, `by_asset`, `by_sector`, `by_factor`
+
 ## Performance Characteristics
 
 - **Latency**: Sub-millisecond decision making from bar receipt to order
@@ -149,4 +233,4 @@ The modular design allows for easy extension:
 ---
 
 *Last updated: $(date)*  
-*Alpha Trading System v0.1.0*
+*Alpha Trading System v0.2.0*
