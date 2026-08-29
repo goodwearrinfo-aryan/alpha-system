@@ -1,0 +1,152 @@
+[{"stream_name":"stderr","time":9.764999053,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.765069335,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.765076874,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.765081826,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":10.77732706,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":10.777367935000001,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":10.777374293,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":10.777379605,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":12.301927583,"data":"📋 Configuration:\n"}
+,{"stream_name":"stdout","time":12.301993233,"data":"   TICKERS: ['SPY', 'QQQ', 'IWM', 'EFA', 'EEM', 'GLD', 'TLT', 'BTC-USD', 'ETH-USD', 'SOL-USD']\n"}
+,{"stream_name":"stdout","time":12.30199988,"data":"   START: 2020-01-01\n"}
+,{"stream_name":"stdout","time":12.302005515,"data":"   END: 2024-12-31\n"}
+,{"stream_name":"stdout","time":12.302010624,"data":"   HORIZON: 5\n"}
+,{"stream_name":"stdout","time":12.302015468,"data":"   N_SPLITS: 4\n"}
+,{"stream_name":"stdout","time":12.302020348,"data":"   SEED: 42\n"}
+,{"stream_name":"stdout","time":12.302025577,"data":"   TRANSACTION_COST: 0.001\n"}
+,{"stream_name":"stdout","time":12.302030742,"data":"   SLIPPAGE: 0.0005\n"}
+,{"stream_name":"stdout","time":12.302035832,"data":"   OOS_START: 2024-06-01\n"}
+,{"stream_name":"stdout","time":12.302040502,"data":"   PURGED_EMBARGO: 21\n"}
+,{"stream_name":"stdout","time":12.520647757,"data":"📥 Downloading data for 10 tickers from 2020-01-01 to 2024-12-31...\n"}
+,{"stream_name":"stdout","time":16.405788828,"data":"   Loaded 10 assets, 1826 trading days\n"}
+,{"stream_name":"stdout","time":16.405837474,"data":"   Date range: 2020-01-01 to 2024-12-30\n"}
+,{"stream_name":"stdout","time":16.565116786,"data":"🔧 Computing factors...\n"}
+,{"stream_name":"stdout","time":30.342515381,"data":"   Computed 5 factors\n"}
+,{"stream_name":"stdout","time":30.342567314,"data":"   Factor signal range: [-0.400, 0.500]\n"}
+,{"stream_name":"stdout","time":30.342574928,"data":"\n"}
+,{"stream_name":"stdout","time":30.342580445,"data":"📊 Factor correlations:\n"}
+,{"stream_name":"stderr","time":30.344725648,"data":"/tmp/ipykernel_16/3095689567.py:46: FutureWarning: DataFrame.groupby with axis=1 is deprecated. Do `frame.T.groupby(...)` without axis instead.\n"}
+,{"stream_name":"stderr","time":30.344767436,"data":"  factor_signal = ranked_concat.groupby(axis=1, level=1).mean()  # DataFrame with tickers as columns\n"}
+,{"stream_name":"stderr","time":30.344774841,"data":"\n"}
+,{"stream_name":"stderr","time":30.344780511,"data":"/tmp/ipykernel_16/3095689567.py:46: FutureWarning: DataFrame.groupby with axis=1 is deprecated. Do `frame.T.groupby(...)` without axis instead.\n"}
+,{"stream_name":"stderr","time":30.344786814,"data":"  factor_signal = ranked_concat.groupby(axis=1, level=1).mean()  # DataFrame with tickers as columns\n"}
+,{"stream_name":"stderr","time":30.354813712,"data":"/tmp/ipykernel_16/3095689567.py:61: FutureWarning: DataFrame.groupby with axis=1 is deprecated. Do `frame.T.groupby(...)` without axis instead.\n"}
+,{"stream_name":"stderr","time":30.354877953,"data":"  factors = pd.concat(ranked_dict, axis=1).groupby(axis=1, level=1).mean()\n"}
+,{"stream_name":"stderr","time":30.354885068,"data":"/tmp/ipykernel_16/3095689567.py:67: FutureWarning: DataFrame.groupby with axis=1 is deprecated. Do `frame.T.groupby(...)` without axis instead.\n"}
+,{"stream_name":"stderr","time":30.354890623,"data":"  factor_signal_df = ranked_concat.groupby(axis=1, level=1).mean()\n"}
+,{"stream_name":"stderr","time":30.354896007,"data":"\n"}
+,{"stream_name":"stderr","time":30.354900861,"data":"/tmp/ipykernel_16/3095689567.py:61: FutureWarning: DataFrame.groupby with axis=1 is deprecated. Do `frame.T.groupby(...)` without axis instead.\n"}
+,{"stream_name":"stderr","time":30.35490624,"data":"  factors = pd.concat(ranked_dict, axis=1).groupby(axis=1, level=1).mean()\n"}
+,{"stream_name":"stderr","time":30.354911275,"data":"/tmp/ipykernel_16/3095689567.py:67: FutureWarning: DataFrame.groupby with axis=1 is deprecated. Do `frame.T.groupby(...)` without axis instead.\n"}
+,{"stream_name":"stderr","time":30.35491644,"data":"  factor_signal_df = ranked_concat.groupby(axis=1, level=1).mean()\n"}
+,{"stream_name":"stdout","time":31.208984893,"data":"⏳ Calculating forward returns...\n"}
+,{"stream_name":"stdout","time":31.209023375,"data":"   Forward returns horizon: 5 days\n"}
+,{"stream_name":"stdout","time":31.209027425,"data":"   Forward returns date range: 2020-01-01 to 2024-12-30\n"}
+,{"stream_name":"stdout","time":31.209031438,"data":"\n"}
+,{"stream_name":"stdout","time":31.20903482,"data":"📊 Calculating Information Coefficients (IC)...\n"}
+,{"stream_name":"stdout","time":50.5970741,"data":"\n"}
+,{"stream_name":"stdout","time":50.597124818,"data":"📊 Factor Information Coefficients (IC):\n"}
+,{"stream_name":"stdout","time":50.597211,"data":"   (Time-series average of cross-sectional IC)\n"}
+,{"stream_name":"stdout","time":50.597219335,"data":"   BTC-USD   : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.597225471,"data":"   EEM       : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.59723143,"data":"   EFA       : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.597236501,"data":"   ETH-USD   : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.597241658,"data":"   GLD       : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.597250498,"data":"   IWM       : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.59725583,"data":"   QQQ       : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.597261454,"data":"   SOL-USD   : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.597267317000004,"data":"   SPY       : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.59727287,"data":"   TLT       : +0.0379 ✅\n"}
+,{"stream_name":"stdout","time":50.597278326,"data":"\n"}
+,{"stream_name":"stdout","time":50.597283545,"data":"📈 Factor-only backtest (equal weight long/short):\n"}
+,{"stream_name":"stdout","time":50.597289142,"data":"   Total Return: +674.40%\n"}
+,{"stream_name":"stdout","time":50.597294545,"data":"   Annual Return: +32.64%\n"}
+,{"stream_name":"stdout","time":50.597299836,"data":"   Annual Volatility: 35.98%\n"}
+,{"stream_name":"stdout","time":50.597305198,"data":"   Sharpe Ratio: 0.91\n"}
+,{"stream_name":"stdout","time":50.597310808,"data":"   Sortino Ratio: 1.20\n"}
+,{"stream_name":"stdout","time":50.597316053,"data":"   Calmar Ratio: 0.53\n"}
+,{"stream_name":"stdout","time":50.597322253,"data":"   Max Drawdown: -61.59%\n"}
+,{"stream_name":"stdout","time":50.597328177,"data":"   Win Rate: 52.27%\n"}
+,{"stream_name":"stdout","time":50.597333391,"data":"   Total Trading Days: 1826\n"}
+,{"stream_name":"stdout","time":51.230344478,"data":"🛠 Creating ML features...\n"}
+,{"stream_name":"stdout","time":51.257204169,"data":"   Created 16 ML features\n"}
+,{"stream_name":"stdout","time":51.257241532,"data":"   Feature data shape: (16953, 16)\n"}
+,{"stream_name":"stdout","time":51.25724737,"data":"\n"}
+,{"stream_name":"stdout","time":51.257251969,"data":"📊 Sample feature correlations (first 5):\n"}
+,{"stream_name":"stdout","time":51.306673126,"data":"\n"}
+,{"stream_name":"stdout","time":51.306715026,"data":"⏳ Preparing ML dataset...\n"}
+,{"stream_name":"stdout","time":51.306719928,"data":"   ML dataset: 16893 samples, 15 features\n"}
+,{"stream_name":"stdout","time":51.306723576,"data":"   Date range: 2020-05-01 to 2024-12-25\n"}
+,{"stream_name":"stdout","time":56.0630767,"data":"🧪 Running Purged/Embargoed Time-Series Cross-Validation...\n"}
+,{"stream_name":"stdout","time":56.063119198,"data":"\n"}
+,{"stream_name":"stdout","time":56.06312493,"data":"⏳ Preparing ML dataset...\n"}
+,{"stream_name":"stdout","time":56.063129952,"data":"   ML dataset: 16893 samples, 15 features\n"}
+,{"stream_name":"stdout","time":56.063134788,"data":"   Date range: 2020-05-01 to 2024-12-25\n"}
+,{"stream_name":"stdout","time":56.449722119,"data":"   Fold 1: IC = +0.0331 (Train: 13494, Test: 3378)\n"}
+,{"stream_name":"stdout","time":56.761145217,"data":"   Fold 2: IC = +0.0772 (Train: 13473, Test: 3378)\n"}
+,{"stream_name":"stdout","time":57.043230658,"data":"   Fold 3: IC = +0.0242 (Train: 13473, Test: 3378)\n"}
+,{"stream_name":"stdout","time":57.138593361,"data":"   Fold 4: IC = +0.1290 (Train: 13473, Test: 3378)\n"}
+,{"stream_name":"stdout","time":57.138629976,"data":"\n"}
+,{"stream_name":"stdout","time":57.138636629,"data":"📊 Cross-Validation Results:\n"}
+,{"stream_name":"stdout","time":57.138643008,"data":"   Mean IC: +0.0659 ± 0.0416\n"}
+,{"stream_name":"stdout","time":57.138649354,"data":"   IC Range: [+0.0242, +0.1290]\n"}
+,{"stream_name":"stdout","time":57.21921647,"data":"\n"}
+,{"stream_name":"stdout","time":57.219255186,"data":"📊 Importing profit attribution functions...\n"}
+,{"stream_name":"stdout","time":57.219262983,"data":"✅ Profit attribution functions defined\n"}
+,{"stream_name":"stdout","time":57.299128135,"data":"\n"}
+,{"stream_name":"stdout","time":57.299166132,"data":"📊 Running Complete Profit Attribution Analysis...\n"}
+,{"stream_name":"stdout","time":57.299174395,"data":"📊 Recreating individual factors for attribution...\n"}
+,{"stream_name":"stdout","time":57.299180312,"data":"\n"}
+,{"stream_name":"stdout","time":57.299185812,"data":"📊 1. Factor Attribution Analysis\n"}
+,{"stream_name":"stdout","time":57.299191801,"data":"----------------------------------------\n"}
+,{"stream_name":"stdout","time":57.311060316,"data":"\n"}
+,{"stream_name":"stdout","time":57.311109144,"data":"📊 2. Regime Attribution Analysis\n"}
+,{"stream_name":"stdout","time":57.311117589,"data":"----------------------------------------\n"}
+,{"stream_name":"stdout","time":57.32081015,"data":"\n"}
+,{"stream_name":"stdout","time":57.32084929,"data":"📊 3. Model Attribution Analysis\n"}
+,{"stream_name":"stdout","time":57.320857055,"data":"----------------------------------------\n"}
+,{"stream_name":"stdout","time":57.334467978,"data":"\n"}
+,{"stream_name":"stdout","time":57.334522484,"data":"📊 4. Factor Half-Life Analysis\n"}
+,{"stream_name":"stdout","time":57.334530444,"data":"----------------------------------------\n"}
+,{"stream_name":"stdout","time":57.334537017,"data":"Factor half-life (estimated decay time):\n"}
+,{"stream_name":"stdout","time":57.421120192,"data":"momentum  : 109 days\n"}
+,{"stream_name":"stdout","time":57.473825713,"data":"reversal  : 299 days\n"}
+,{"stream_name":"stdout","time":57.60103326,"data":"quality   :  94 days\n"}
+,{"stream_name":"stdout","time":57.620259814,"data":"value     : 190 days\n"}
+,{"stream_name":"stdout","time":57.620327809,"data":"\n"}
+,{"stream_name":"stdout","time":57.620334671,"data":"📊 Interpretation:\n"}
+,{"stream_name":"stdout","time":57.620340297,"data":"   - Shows how long a factor's edge persists before decaying\n"}
+,{"stream_name":"stdout","time":57.620345728,"data":"   - Helps identify factors that may need replacement or re calibration\n"}
+,{"stream_name":"stdout","time":57.620350674,"data":"   - Shorter half-life = faster decay = needs more frequent updating\n"}
+,{"stream_name":"stdout","time":57.620355242,"data":"\n"}
+,{"stream_name":"stdout","time":57.620359396,"data":"📊 5. Regime Transition Probability Matrix\n"}
+,{"stream_name":"stdout","time":57.620363984,"data":"----------------------------------------\n"}
+,{"stream_name":"stdout","time":57.62256839,"data":"\n"}
+,{"stream_name":"stdout","time":57.622610094,"data":"📊 Interpretation:\n"}
+,{"stream_name":"stdout","time":57.622616825,"data":"   - Shows probability of moving from one regime to another\n"}
+,{"stream_name":"stdout","time":57.622621958,"data":"   - Helps improve regime detection models\n"}
+,{"stream_name":"stdout","time":57.622626418,"data":"   - Informs expected holding period calculations\n"}
+,{"stream_name":"stdout","time":57.62263074,"data":"   - Higher diagonal values = more persistent regimes\n"}
+,{"stream_name":"stdout","time":57.672523944,"data":"🏗 Training final model on all data...\n"}
+,{"stream_name":"stdout","time":57.990092877,"data":"\n"}
+,{"stream_name":"stdout","time":57.99013139,"data":"📊 Top 10 Most Important Features:\n"}
+,{"stream_name":"stdout","time":58.012433733,"data":"\n"}
+,{"stream_name":"stdout","time":58.012491533,"data":"📈 Generating today's trading signal...\n"}
+,{"stream_name":"stdout","time":58.012499011,"data":"   Generated signals for 10 tickers\n"}
+,{"stream_name":"stdout","time":58.012504204,"data":"   Signal range: [-0.400, +0.500]\n"}
+,{"stream_name":"stdout","time":58.017053743,"data":"\n"}
+,{"stream_name":"stdout","time":58.017093572,"data":"📊 Signal Summary:\n"}
+,{"stream_name":"stdout","time":58.017100051,"data":"   Longs:    5 🟢\n"}
+,{"stream_name":"stdout","time":58.017105107,"data":"   Shorts:   4 🔴\n"}
+,{"stream_name":"stdout","time":58.017110028,"data":"   Neutral:  1 ⚪\n"}
+,{"stream_name":"stderr","time":62.014634705,"data":"/usr/local/lib/python3.12/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":62.01467911,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":62.32823687,"data":"/usr/local/lib/python3.12/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":62.328277195,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":63.254889966,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":63.823161535,"data":"[NbConvertApp] Writing 224673 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":67.548308682,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":68.910731294,"data":"[NbConvertApp] Support files will be in __results___files/\n"}
+,{"stream_name":"stderr","time":68.910877707,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":68.911315504,"data":"[NbConvertApp] Writing 479406 bytes to __results__.html\n"}
+]

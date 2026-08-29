@@ -282,3 +282,24 @@ def reload_config() -> Settings:
     config.reload()
     get_config.cache_clear()
     return config.settings
+
+def load_config(path: str) -> dict:
+    """Load configuration from YAML file as dictionary"""
+    path = Path(path)
+    if not path.exists():
+        return {}
+    
+    with open(path, 'r') as f:
+        content = f.read()
+    
+    # Substitute environment variables
+    import re
+    def replace_env(match):
+        var = match.group(1)
+        if ':-' in var:
+            var, default = var.split(':-', 1)
+            return os.getenv(var, default)
+        return os.getenv(var, match.group(0))
+    
+    content = re.sub(r'\$\{([^}]+)\}', replace_env, content)
+    return yaml.safe_load(content)
