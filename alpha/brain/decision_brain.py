@@ -1,9 +1,8 @@
 """
 DecisionBrain - Generates trading decisions based on market state
 """
-import asyncio
 import logging
-from typing import Dict, List, Optional
+from typing import List
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -45,15 +44,22 @@ class DecisionBrain:
         self.weights = {}
         self.regime = "unknown"
         self._models = {}
-        
+
     async def initialize(self):
         logger.info("DecisionBrain initialized")
-    
-    async def generate_signals(self, chart_context: dict) -> List[Signal]:
+
+    async def generate_signals(
+        self,
+        chart_context: dict
+    ) -> List[Signal]:
         return []
-    
-    async def make_decision(self, signals: List[Signal], risk_context: dict) -> List:
+
+    async def make_decision(
+        self,
+        signals: List[Signal],
+        risk_context: dict
+    ) -> List:
         return []
-    
+
     async def stop(self):
         pass

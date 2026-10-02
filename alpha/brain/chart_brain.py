@@ -3,11 +3,8 @@ ChartBrain - Market state analysis and feature generation
 """
 import asyncio
 import logging
-from typing import Dict, List, Optional
-import numpy as np
-import pandas as pd
-from dataclasses import dataclass, field
-from collections import deque
+from typing import Optional
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +24,7 @@ class ChartContext:
 
 class ChartBrain:
     """Real-time market state analysis and feature generation"""
-    
+
     def __init__(self, config: dict):
         self.config = config
         self.running = False
@@ -37,10 +34,10 @@ class ChartBrain:
         self._patterns = []
         self._sr_levels = []
         self._lock = asyncio.Lock()
-        
+
     async def initialize(self):
         logger.info("ChartBrain initialized")
-    
+
     async def on_bar(self, bar):
         """Process incoming bar"""
         async with self._lock:
@@ -58,16 +55,16 @@ class ChartBrain:
             # Keep only last 500 bars
             if len(self._buffers[symbol]) > 500:
                 self._buffers[symbol] = self._buffers[symbol][-500:]
-    
+
     async def on_orderbook(self, orderbook):
         pass
-    
+
     async def on_trade(self, trade):
         pass
-    
+
     def get_chart_context(self, symbol: str) -> Optional[dict]:
         return None
-    
+
     async def stop(self):
         pass
 

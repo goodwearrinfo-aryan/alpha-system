@@ -1,11 +1,9 @@
 """
 LearningBrain - Online adaptation and meta-learning
 """
-import asyncio
 import logging
-from typing import Dict, List, Optional
+from typing import Dict
 from dataclasses import dataclass, field
-import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -42,10 +40,10 @@ class LearningBrain:
         self.kelly_estimates: Dict[str, KellyEstimate] = {}
         self.graveyard: Dict[str, GraveyardEntry] = {}
         self.pnl_history: list = []
-        
+
     async def initialize(self):
         logger.info("LearningBrain initialized")
-    
+
     def record_outcome(self, decision_id: str, pnl: float, regime: str):
         self.pnl_history.append({
             'decision_id': decision_id,
@@ -53,8 +51,12 @@ class LearningBrain:
             'regime': regime,
             'timestamp': 0.0
         })
-    
-    def update_kelly(self, model_name: str, win_rate: float, avg_win: float, avg_loss: float):
+
+    def update_kelly(self,
+                     model_name: str,
+                     win_rate: float,
+                     avg_win: float,
+                     avg_loss: float):
         if model_name not in self.kelly_estimates:
             self.kelly_estimates[model_name] = KellyEstimate()
         k = self.kelly_estimates[model_name]
@@ -62,8 +64,11 @@ class LearningBrain:
         k.avg_win = avg_win
         k.avg_loss = avg_loss
         if avg_loss > 0:
-            k.kelly_fraction = (win_rate * avg_win - (1 - win_rate) * avg_loss) / avg_loss
-    
+            numerator = win_rate * avg_win - (1 - win_rate) * avg_loss
+            k.kelly_fraction = numerator / avg_loss
+        else:
+            k.kelly_fraction = 0.0
+
     def record_pattern_failure(self, pattern_name: str, regime: str):
         key = f"{pattern_name}_{regime}"
         if key not in self.graveyard:
@@ -77,6 +82,6 @@ class LearningBrain:
         self.graveyard[key].last_failure = 0.0
         if self.graveyard[key].failure_count > 3:
             self.graveyard[key].disabled = True
-    
+
     async def stop(self):
         pass

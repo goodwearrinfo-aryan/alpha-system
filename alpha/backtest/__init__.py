@@ -1,24 +1,12 @@
 """
-Backtesting Engine
-Vectorized and event-driven backtesting framework
+Backtest Engine Package
 """
-from .engine import *
-from .metrics import *
+from .vectorized import VectorizedBacktester, run_vectorized_backtest
+from .event_driven import EventDrivenBacktester, run_event_driven_backtest
 
 __all__ = [
-    # Backtesting engine
-    'BacktestEngine',
     'VectorizedBacktester',
+    'run_vectorized_backtest',
     'EventDrivenBacktester',
-    
-    # Backtesting metrics
-    'calculate_returns',
-    'calculate_sharpe',
-    'calculate_sortino',
-    'calculate_max_drawdown',
-    'calculate_calmar',
-    'calculate_hit_rate',
-    'calculate_turnover',
-    'calculate_win_loss_ratio',
-    'calculate_profit_factor'
+    'run_event_driven_backtest'
 ]

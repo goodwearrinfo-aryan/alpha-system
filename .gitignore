@@ -13,3 +13,9 @@ build/
 *.backup
 *.backup*
 alpha_model.ipynb.backup
+
+# OS
+.DS_Store
+
+# Logs
+*.log

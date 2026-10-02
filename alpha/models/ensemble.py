@@ -611,14 +611,37 @@ class DynamicEnsembleWeights:
         else:
             new_weights = {k: 1.0 / len(scores) for k in scores}
         
-        # Apply min/max constraints
-        for k in new_weights:
-            new_weights[k] = np.clip(new_weights[k], self.min_weight, self.max_weight)
-        
-        # Renormalize
-        total = sum(new_weights.values())
-        if total > 0:
-            self.weights = {k: v / total for k, v in new_weights.items()}
+        # Apply min/max constraints via Euclidean projection onto the
+        # capped simplex {sum=1, min <= w <= max}: find shift lambda such
+        # that sum(clip(scores + lambda)) == 1. Naive clip + renormalize
+        # can push a clipped weight back outside its bound, so we solve
+        # for lambda by bisection (f is monotone in lambda).
+        keys = list(new_weights.keys())
+        n = len(keys)
+        lower, upper = self.min_weight, self.max_weight
+
+        # Guard against infeasible bounds for this number of models
+        if n * upper < 1.0:
+            upper = 1.0 / n
+        if n * lower > 1.0:
+            lower = 1.0 / n
+
+        v = np.array([new_weights[k] for k in keys], dtype=float)
+
+        def _sum_at(lam):
+            return np.clip(v + lam, lower, upper).sum()
+
+        lo = lower - v.max() - 1.0
+        hi = upper - v.min() + 1.0
+        for _ in range(100):
+            mid = (lo + hi) / 2.0
+            if _sum_at(mid) < 1.0:
+                lo = mid
+            else:
+                hi = mid
+        w = np.clip(v + (lo + hi) / 2.0, lower, upper)
+
+        self.weights = {k: float(x) for k, x in zip(keys, w)}
     
     def get_weights(self) -> Dict[str, float]:
         return self.weights.copy()
