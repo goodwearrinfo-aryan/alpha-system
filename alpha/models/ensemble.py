@@ -254,22 +254,17 @@ class NeuralMetalearner(BaseMetalearner):
 
 
 # ============================================================
-# Stacking Regressor
+# Base model construction (shared by every ensemble strategy)
 # ============================================================
 
-class StackingRegressor:
+class BaseEnsemble:
     """
-    Stacking regressor with purged/embargoed CV
+    Base model construction shared by stacking, blending and voting.
+
+    Subclasses must set `self.config` and `self.base_models` before calling
+    `fit`; `_create_base_models` populates `base_models` in place and returns it.
     """
-    
-    def __init__(self, config: EnsembleConfig):
-        self.config = config
-        self.base_models: Dict[str, BaseModel] = {}
-        self.meta_learner = None
-        self.cv_predictions: Dict[str, np.ndarray] = {}
-        self.cv_scores: Dict[str, float] = {}
-        self.feature_importance: Optional[pd.DataFrame] = None
-        
+
     def _create_base_models(self) -> Dict[str, BaseModel]:
         """Create base models from config"""
         models = {}
@@ -292,19 +287,28 @@ class StackingRegressor:
             elif name == 'xgboost':
                 from alpha.models.tree import XGBoostModel
                 self.base_models[name] = XGBoostModel(**params)
-            elif name == 'ridge':
-                from alpha.models.linear import RidgeRegression
-                self.base_models[name] = RidgeRegression(**params)
-            elif name == 'lasso':
-                from alpha.models.linear import LassoRegression
-                self.base_models[name] = LassoRegression(**params)
-            elif name == 'elasticnet':
-                from alpha.models.linear import ElasticNet
-                self.base_models[name] = ElasticNet(**params)
             else:
                 raise ValueError(f"Unknown base model: {name}")
         
         return self.base_models
+
+
+# ============================================================
+# Stacking Regressor
+# ============================================================
+
+class StackingRegressor(BaseEnsemble):
+    """
+    Stacking regressor with purged/embargoed CV
+    """
+    
+    def __init__(self, config: EnsembleConfig):
+        self.config = config
+        self.base_models: Dict[str, BaseModel] = {}
+        self.meta_learner = None
+        self.cv_predictions: Dict[str, np.ndarray] = {}
+        self.cv_scores: Dict[str, float] = {}
+        self.feature_importance: Optional[pd.DataFrame] = None
     
     def _create_metalearner(self):
         """Create metalearner from config"""
@@ -334,7 +338,11 @@ class StackingRegressor:
                 embargo_days=self.config.embargo_days
             )
         elif self.config.cv_strategy == 'kfold':
-            return KFold(n_splits=self.config.n_splits, shuffle=self.config.shuffle, random_state=self.config.random_state)
+            # sklearn rejects random_state when shuffle is False
+            kfold_kwargs = {'n_splits': self.config.n_splits, 'shuffle': self.config.shuffle}
+            if self.config.shuffle:
+                kfold_kwargs['random_state'] = self.config.random_state
+            return KFold(**kfold_kwargs)
         else:
             from alpha.validation.walkforward import purged_embargoed_cv
             return purged_embargoed_cv(
@@ -373,7 +381,9 @@ class StackingRegressor:
         cv_scores = {}
         
         # Use purged/embargoed CV
-        for fold, (train_idx, val_idx) in enumerate(self._get_cv_splitter(X, y)):
+        cv_splitter = self._get_cv_splitter(X, y)
+        splits = cv_splitter.split(X, y) if hasattr(cv_splitter, 'split') else cv_splitter
+        for fold, (train_idx, val_idx) in enumerate(splits):
             X_tr = self.X_train.iloc[train_idx] if hasattr(self, 'X_train') else self.X_train.iloc[train_idx]
             y_tr = self.y_train.iloc[train_idx] if hasattr(self, 'y_train') else self.y_train.iloc[train_idx]
             X_val = self.X_train.iloc[val_idx] if hasattr(self, 'X_train') else X.iloc[val_idx]
@@ -414,7 +424,9 @@ class StackingRegressor:
         logger.info(f"Training metalearner: {self.config.meta_learner}")
         self.meta_learner = self._create_metalearner()
         self.meta_learner.fit(
-            [self.cv_predictions[name] for name in self.base_models.keys()],
+            # column_stack, not a list: sklearn reads a list of per-model
+            # arrays as n_models samples of n_rows features
+            np.column_stack([self.cv_predictions[name] for name in self.base_models.keys()]),
             self.y_train
         )
         
@@ -447,7 +459,7 @@ class StackingRegressor:
         raise NotImplementedError("Regression only")
 
 
-class BlendingRegressor:
+class BlendingRegressor(BaseEnsemble):
     """
     Simple blending (weighted average) of base models
     """
@@ -456,9 +468,6 @@ class BlendingRegressor:
         self.config = config
         self.base_models: Dict[str, BaseModel] = {}
         self.weights: Dict[str, float] = {}
-    
-    def _create_base_models(self):
-        return StackingRegressor._create_base_models(self)
     
     def fit(self, X: pd.DataFrame, y: pd.Series) -> 'BlendingRegressor':
         """Fit blender with optimized weights"""
@@ -488,7 +497,7 @@ class BlendingRegressor:
         return preds
 
 
-class VotingRegressor:
+class VotingRegressor(BaseEnsemble):
     """Voting regressor (hard/soft voting)"""
     
     def __init__(self, config: EnsembleConfig):
