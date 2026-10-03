@@ -177,9 +177,9 @@ def test_brain_components():
         time.sleep(0.1)
         
         stats = bot.get_status()
-        print(f"   Bars processed: {stats.get("bars_processed", 0)}")
-        print(f"   Decisions made: {stats.get("decisions_made", 0)}")
-        print(f"   Orders generated: {stats.get("orders_generated", 0)}")
+        print(f"   Bars processed: {stats.get('bars_processed', 0)}")
+        print(f"   Decisions made: {stats.get('decisions_made', 0)}")
+        print(f"   Orders generated: {stats.get('orders_generated', 0)}")
         print("   ✅ Trading Bot test passed")
         test3_passed = True
     except Exception as e:

@@ -409,7 +409,6 @@ class RiskManager:
             'max_drawdown': metrics.max_drawdown,
             'var_99': metrics.var_99,
             'portfolio_vol': metrics.portfolio_vol,
-            'leverage': metrics.leverage,
             'positions': metrics.positions_count,
             'daily_trades': metrics.daily_trades,
             'alerts_24h': len(self.get_recent_alerts(24)),
