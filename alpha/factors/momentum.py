@@ -88,7 +88,19 @@ class RateOfChangeFactor(FactorBase):
 
 class RSIFactor(FactorBase):
     """
-    Relative Strength Index (RSI) factor
+    Relative Strength Index (RSI) factor.
+
+    Production-parity note: the formula is trading-bot's
+    strategies/strategies.py:53-59, which divides gain by loss WITHOUT a
+    zero-division guard. This method previously inserted
+    ``loss.replace(0, np.nan)``, which turned a legitimate RSI of 100 into NaN
+    and silently produced an EMPTY frame on any all-gain window -- exactly the
+    strong-uptrend bars a RSI signal exists to catch. The unguarded arithmetic
+    is correct and is now reproduced: loss == 0 gives 100, gain == loss == 0
+    gives NaN.
+
+    See alpha/factors/rsi.py for the multi-period factor and the named Wilder
+    alternative, which is never the default.
     """
     
     @property
@@ -119,7 +131,10 @@ class RSIFactor(FactorBase):
             gain = delta.where(delta > 0, 0).rolling(p).mean()
             loss = (-delta.where(delta < 0, 0)).rolling(p).mean()
             
-            rs = gain / loss.replace(0, np.nan)
+            # No .replace(0, np.nan) here: see the class docstring. Production
+            # does not guard this division, and adding a guard changes the
+            # result on all-gain windows.
+            rs = gain / loss
             rsi = 100 - (100 / (1 + rs))
             
             results[f'rsi_{p}'] = rsi.stack()
