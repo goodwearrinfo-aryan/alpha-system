@@ -115,8 +115,21 @@ class SectorNeutralizeFactor(FactorBase):
         sector_map = self.params.get('sector_map', {})
         
         if not sector_map:
-            # If no sector map provided, return market neutralized
-            return market_neutralize(factor_data)
+            # No sector map, so fall back to market neutralization: subtract the
+            # per-date cross-sectional mean. This is the same operation, and the
+            # same idiom, that FactorBase._neutralize ('market') and
+            # MarketNeutralizeFactor.compute both use -- groupby(level=0).mean()
+            # then sub(..., level=0).
+            #
+            # It is spelled out rather than delegated because `market_neutralize`
+            # is not defined or imported anywhere in the repo; calling it raised
+            # NameError for every caller that passed no sector map, which is a
+            # legitimate configuration. Note the demean axis matters: mean(axis=1)
+            # would demean across the factor columns instead, leaving each
+            # date's cross-section summing to +/-1.5 rather than to zero.
+            market_mean = factor_data.groupby(level=0).mean()
+            neutralized = factor_data.sub(market_mean, axis=0, level=0)
+            return stacked_factor(neutralized)
         
         # Group by sector and neutralize within each sector
         neutralized = factor_data.copy()
