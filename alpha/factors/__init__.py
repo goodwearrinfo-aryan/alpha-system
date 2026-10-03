@@ -10,6 +10,14 @@ from .alternative import (
     WhaleAlertFactor,
     ExchangeFlowFactor,
 )
+from .volatility_breakout import (
+    VolatilityBreakoutFactor,
+    ChannelExpansionFactor,
+)
+from .session_momentum import (
+    SessionMomentumFactor,
+    SessionOverlapFactor,
+)
 from .momentum import (
     MomentumFactor,
     RSIFactor,
@@ -68,6 +76,12 @@ __all__ = [
     'MACDFactor',
     'RateOfChangeFactor',
     'StochasticFactor',
+    # Breakout
+    'VolatilityBreakoutFactor',
+    'ChannelExpansionFactor',
+    # Session momentum
+    'SessionMomentumFactor',
+    'SessionOverlapFactor',
     # Reversal
     'ShortTermReversalFactor',
     'MediumTermReversalFactor',
