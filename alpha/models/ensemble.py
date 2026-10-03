@@ -8,7 +8,7 @@ import pickle
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +27,17 @@ from alpha.models.base import BaseModel
 from alpha.models.linear import RidgeRegression, LassoRegression, ElasticNet
 from alpha.models.tree import LightGBMModel, XGBoostModel
 from alpha.validation.metrics import calculate_ic, calculate_sharpe
+
+# AutoStackingTuner annotates its parameters with TuningConfig and Trial but
+# never imported either, so the class raised NameError the moment it was used.
+# They are referenced only from quoted annotations here, and bound at runtime by
+# local imports inside __init__/optimize, so optuna stays an optional
+# dependency: a module-level import would make `import alpha.models.ensemble`
+# fail outright on an install without it.
+if TYPE_CHECKING:
+    from optuna.trial import Trial
+
+    from alpha.optimization.optuna_tuner import TuningConfig
 
 logger = logging.getLogger(__name__)
 
@@ -703,16 +714,22 @@ class AutoStackingTuner:
                  base_param_spaces: Dict[str, Dict],
                  meta_learner_options: List[str] = None,
                  cv_splitter=None,
-                 config: TuningConfig = None):
+                 config: 'TuningConfig' = None):
         self.X = X
         self.y = y
         self.base_model_classes = base_model_classes
         self.base_param_spaces = base_param_spaces
         self.meta_learner_options = meta_learner_options or ['ridge', 'lasso', 'elasticnet']
         self.cv_splitter = cv_splitter
+
+        # Lazy import: optuna is an optional dependency used only by this
+        # class. Importing it at module scope would break
+        # `import alpha.models.ensemble` on an install without optuna.
+        from alpha.optimization.optuna_tuner import TuningConfig
+
         self.config = config or TuningConfig()
     
-    def objective(self, trial: Trial) -> float:
+    def objective(self, trial: 'Trial') -> float:
         # Sample base model hyperparameters
         base_models = {}
         for name, cls in self.base_model_classes.items():
@@ -762,6 +779,12 @@ class AutoStackingTuner:
             return np.mean(scores) if scores else -np.inf
     
     def optimize(self, n_trials: int = 50) -> Dict:
+        # Imported here rather than at module scope: optuna is an optional
+        # dependency and nothing else in this module needs it. A module-level
+        # import would make `import alpha.models.ensemble` fail outright on an
+        # install without optuna.
+        from alpha.optimization.optuna_tuner import OptunaTuner
+
         tuner = OptunaTuner(self.config)
         return tuner.optimize(self.objective, n_trials=n_trials)
 
