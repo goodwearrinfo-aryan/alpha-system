@@ -11,6 +11,8 @@ __all__ = [
     'PurgedKFold',
     'CombinatorialPurgedKFold',
     'walk_forward_split',
+    'PurgedEmbargoedCV',
+    'purged_embargoed_cv',
     
     # Performance metrics
     'calculate_ic',
