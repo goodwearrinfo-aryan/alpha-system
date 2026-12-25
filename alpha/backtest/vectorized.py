@@ -311,7 +311,13 @@ class VectorizedBacktester:
         for symbol in pnl.keys():
             if symbol in positions and symbol in data:
                 # Calculate turnover (absolute change in position)
-                turnover = positions[symbol].diff().abs().fillna(0)
+                # The first bar's entry is a trade too: diff() leaves it NaN,
+                # and filling with 0 used to make the opening position free.
+                pos = positions[symbol]
+                turnover = pos.diff().abs()
+                if len(pos):
+                    turnover.iloc[0] = abs(pos.iloc[0])
+                turnover = turnover.fillna(0)
                 
                 # Calculate costs
                 # Commission: flat rate per trade
