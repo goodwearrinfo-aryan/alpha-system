@@ -8,6 +8,7 @@ Features:
 - Position tracking
 - Performance metrics
 """
+from pathlib import Path
 import pandas as pd
 import numpy as np
 from typing import Dict, List, Optional, Tuple
@@ -36,7 +37,7 @@ class EventDrivenBacktester:
         Args:
             config_path: Path to configuration file (default: config/settings.yaml)
         """
-        self.config_path = config_path or "/Users/aryanagarwal/alpha-system/config/settings.yaml"
+        self.config_path = config_path or str(Path(__file__).resolve().parents[2] / "config" / "settings.yaml")
         self.config = self._load_config()
         self.results = {}
         
