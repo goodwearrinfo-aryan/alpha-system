@@ -38,7 +38,7 @@ class VectorizedBacktester:
         Args:
             config_path: Path to configuration file (default: config/settings.yaml)
         """
-        self.config_path = config_path or "/Users/aryanagarwal/alpha-system/config/settings.yaml"
+        self.config_path = config_path or str(Path(__file__).resolve().parents[2] / "config" / "settings.yaml")
         self.config = self._load_config()
         self._setup_universe()
         self._setup_providers()
