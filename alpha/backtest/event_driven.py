@@ -57,7 +57,8 @@ class EventDrivenBacktester:
         data: Dict[str, pd.DataFrame],
         initial_capital: float = 100000,
         commission: float = 0.001,
-        slippage: float = 0.0005
+        slippage: float = 0.0005,
+        execution_lag: int = 1
     ) -> Dict:
         """
         Run event-driven backtest
@@ -68,6 +69,12 @@ class EventDrivenBacktester:
             initial_capital: Starting capital
             commission: Commission rate (default: 0.1%)
             slippage: Slippage rate (default: 0.05%)
+            execution_lag: Bars between a signal and its fill (default: 1).
+                A signal stamped at bar t is usually computed from bar t's close,
+                so filling it at that same close trades on information the order
+                could not have had. With lag 1 the order fills at the next bar's
+                open (or its close when the data has no open), matching the
+                vectorized backtester's shift(1). Pass 0 for same-bar fills.
             
         Returns:
             Dictionary containing backtest results
@@ -87,12 +94,15 @@ class EventDrivenBacktester:
         
         # Initialize tracking variables
         positions = {symbol: 0.0 for symbol in data.keys()}  # Current position size
+        cost_basis = {symbol: 0.0 for symbol in data.keys()}  # Avg entry price of the open position
+        closed_pnl = []  # Realized P&L of every reduction or close, after costs
+        lag = max(int(execution_lag), 0)
         cash = initial_capital
         equity_curve = []  # Track equity over time
         trades = []  # Track individual trades
         
         # Process each time step chronologically
-        for timestamp in common_index:
+        for step, timestamp in enumerate(common_index):
             # Update market prices for current timestamp
             market_prices = {}
             for symbol, df in data.items():
@@ -129,14 +139,18 @@ class EventDrivenBacktester:
                 if timestamp not in data[symbol].index:
                     continue
                     
-                # Get current signal
+                # The signal that is actionable now is the one from `lag` bars ago.
                 signal_value = 0
-                if symbol in signals and timestamp in signals[symbol].index:
-                    signal_value = signals[symbol].loc[timestamp]
-                
+                if step >= lag:
+                    signal_time = common_index[step - lag]
+                    if symbol in signals and signal_time in signals[symbol].index:
+                        signal_value = signals[symbol].loc[signal_time]
+
                 # Current position
                 current_position = positions[symbol]
                 current_price = market_prices.get(symbol, 0)
+                if lag > 0 and 'open' in data[symbol].columns:
+                    current_price = data[symbol].loc[timestamp, 'open']
                 
                 # Calculate target position based on signal
                 # Simple approach: signal = 1 -> long, signal = -1 -> short, signal = 0 -> flat
@@ -159,7 +173,25 @@ class EventDrivenBacktester:
                     cash -= trade_size * current_price  # Negative for buys, positive for sells
                     cash -= total_cost  # Always subtract costs
                     
-                    # Update position
+                    # Realized P&L on the part of the position this trade closes.
+                    closing = 0.0
+                    if current_position != 0 and (trade_size * current_position) < 0:
+                        closing = min(abs(trade_size), abs(current_position))
+                        direction = 1.0 if current_position > 0 else -1.0
+                        share = closing / abs(trade_size)
+                        realized = (current_price - cost_basis[symbol]) * closing * direction
+                        closed_pnl.append(realized - total_cost * share)
+
+                    # Update position and its average entry price
+                    opening = abs(trade_size) - closing
+                    if target_position == 0:
+                        cost_basis[symbol] = 0.0
+                    elif opening > 0:
+                        if closing > 0 or current_position == 0:
+                            cost_basis[symbol] = current_price
+                        else:
+                            held = abs(current_position)
+                            cost_basis[symbol] = (cost_basis[symbol] * held + current_price * opening) / (held + opening)
                     positions[symbol] = target_position
                     
                     # Record trade
@@ -217,9 +249,9 @@ class EventDrivenBacktester:
         drawdown = (equity_df['equity'] - rolling_max) / rolling_max
         max_drawdown = drawdown.min()
         
-        # Win rate from trades
-        profitable_trades = [t for t in trades if t['value'] > 0]  # Simplified
-        win_rate = len(profitable_trades) / len(trades) if trades else 0
+        # Win rate over closed trades, after costs. The old version counted every
+        # trade with a positive notional as a win, so it always reported 100%.
+        win_rate = (sum(1 for x in closed_pnl if x > 0) / len(closed_pnl)) if closed_pnl else 0
         
         # Store results
         self.results = {
@@ -234,6 +266,8 @@ class EventDrivenBacktester:
             'sharpe_ratio': sharpe_ratio,
             'max_drawdown': max_drawdown,
             'win_rate': win_rate,
+            'closed_trade_pnl': closed_pnl,
+            'execution_lag': lag,
             'total_trades': len(trades),
             'period_start': equity_df.index[0] if len(equity_df) > 0 else None,
             'period_end': equity_df.index[-1] if len(equity_df) > 0 else None
