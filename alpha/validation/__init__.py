@@ -29,6 +29,9 @@ __all__ = [
     'calculate_recovery_factor',
     'calculate_ulcer_index',
     'calculate_martin_ratio',
+    'calculate_expected_max_sharpe',
+    'calculate_probabilistic_sharpe',
+    'calculate_deflated_sharpe',
     
     # Profit attribution
     'calculate_profit_attribution_by_factor',
