@@ -27,7 +27,7 @@ from optuna.storages import JournalFileStorage, JournalStorage, RDBStorage
 from optuna.trial import Trial, TrialState
 
 import sys
-sys.path.insert(0, '/Users/aryanagarwal/alpha-system')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))
 
 from alpha.models.linear import RidgeRegression as RidgeModel, LassoRegression as LassoModel, ElasticNet as ElasticNetModel
 from alpha.models.tree import LightGBMModel, XGBoostModel

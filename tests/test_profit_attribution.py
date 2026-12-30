@@ -8,7 +8,7 @@ from scipy import stats
 
 # Import the functions to test
 import sys
-sys.path.insert(0, '/Users/aryanagarwal/alpha-system')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1]))
 from alpha.validation.metrics import (
     calculate_profit_attribution_by_factor,
     calculate_profit_attribution_by_regime,

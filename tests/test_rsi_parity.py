@@ -14,6 +14,7 @@ so a failure is reproducible.
 """
 
 import sys
+import os
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +22,7 @@ import pandas as pd
 import pytest
 
 ALPHA = Path(__file__).resolve().parents[1]
-TRADING = Path('/Users/aryanagarwal/trading-bot')
+TRADING = Path(os.environ.get('TRADING_BOT_PATH', '/Users/aryanagarwal/trading-bot'))
 sys.path.insert(0, str(ALPHA))
 
 

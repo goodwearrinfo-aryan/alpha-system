@@ -4,7 +4,7 @@ Information coefficient, Sharpe ratio, drawdown, and other trading metrics
 """
 import pandas as pd
 import numpy as np
-from typing import Union, Optional
+from typing import Dict, Optional, Union
 from scipy import stats
 
 

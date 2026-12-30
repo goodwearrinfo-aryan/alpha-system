@@ -21,7 +21,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 import sys
-sys.path.insert(0, '/Users/aryanagarwal/alpha-system')
+sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[2]))
 
 from alpha.models.base import BaseModel
 from alpha.models.linear import RidgeRegression, LassoRegression, ElasticNet
