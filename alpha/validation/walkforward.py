@@ -51,48 +51,30 @@ class WalkForwardValidator:
             The testing set indices for that split.
         """
         n_samples = len(X)
-        
-        # Set defaults
-        if self.test_size is None:
-            self.test_size = n_samples // (self.n_splits + 1)
-        if self.window_size is None:
-            self.window_size = n_samples - self.test_size * self.n_splits
-        if self.max_train_size is None:
-            self.max_train_size = self.window_size
-        
-        # Validate parameters
-        if self.window_size + self.gap + self.test_size > n_samples:
+
+        # Resolve sizes locally so one call never changes the next one.
+        test_size = self.test_size or n_samples // (self.n_splits + 1)
+        window_size = self.window_size or n_samples - test_size * self.n_splits - self.gap
+        if self.max_train_size is not None:
+            window_size = min(window_size, self.max_train_size)
+        if test_size <= 0 or window_size <= 0:
+            raise ValueError("test_size and window_size must be positive")
+
+        # The first test window starts after one full training window and the gap.
+        first_test = window_size + self.gap
+        if first_test + test_size > n_samples:
             raise ValueError(
-                f"Window size ({self.window_size}) + gap ({self.gap}) + "
-                f"test size ({self.test_size}) exceeds number of samples ({n_samples})"
+                f"Window size ({window_size}) + gap ({self.gap}) + "
+                f"test size ({test_size}) exceeds number of samples ({n_samples})"
             )
-        
-        # Generate splits
+
         for i in range(self.n_splits):
-            start = i * self.test_size
-            end = start + self.test_size
-            
-            if start + self.window_size + self.gap > n_samples:
+            test_start = first_test + i * test_size
+            test_end = test_start + test_size
+            if test_end > n_samples:
                 break
-            
-            train_start = max(0, start - self.window_size)
-            train_end = start - self.gap
-            test_start = start
-            test_end = end
-            
-            # Adjust for max_train_size
-            if self.max_train_size is not None and self.max_train_size < self.window_size:
-                train_start = train_end - self.max_train_size
-            
-            # Ensure indices are within bounds
-            train_start = max(0, train_start)
-            train_end = max(train_start, train_end)
-            test_start = max(test_start, test_end)
-            test_end = min(n_samples, test_end)
-            
-            if train_end <= train_start or test_end <= test_start:
-                continue
-                
+            train_end = test_start - self.gap
+            train_start = max(0, train_end - window_size)
             yield np.arange(train_start, train_end), np.arange(test_start, test_end)
 
 
@@ -274,3 +256,56 @@ def walk_forward_split(
             break
             
         yield np.arange(train_start, train_end), np.arange(test_start, test_end)
+
+
+class PurgedEmbargoedCV:
+    """
+    Contiguous K-fold over time with a purge before and an embargo after
+    each test fold (Lopez de Prado, AFML ch. 7).
+
+    With a DatetimeIndex, purge_days and embargo_days are calendar days;
+    otherwise they count rows. Training rows inside
+    [test_start - purge, test_end + embargo] are dropped, so labels that
+    overlap the test window cannot leak into training.
+    """
+
+    def __init__(self, index, n_splits: int = 5, purge_days: int = 0, embargo_days: int = 0):
+        if n_splits < 2:
+            raise ValueError("n_splits must be at least 2")
+        self.index = index
+        self.n_splits = n_splits
+        self.purge_days = purge_days
+        self.embargo_days = embargo_days
+
+    def get_n_splits(self, X=None, y=None, groups=None):
+        return self.n_splits
+
+    def split(self, X=None, y=None, groups=None):
+        index = self.index if X is None or not hasattr(X, "index") else X.index
+        n = len(index)
+        if n < self.n_splits:
+            raise ValueError("more folds than samples")
+        is_time = isinstance(index, pd.DatetimeIndex)
+        positions = np.arange(n)
+        for test in np.array_split(positions, self.n_splits):
+            lo, hi = test[0], test[-1]
+            if is_time:
+                t0 = index[lo] - pd.Timedelta(days=self.purge_days)
+                t1 = index[hi] + pd.Timedelta(days=self.embargo_days)
+                keep = (index < t0) | (index > t1)
+                train = positions[np.asarray(keep)]
+            else:
+                keep = (positions < lo - self.purge_days) | (positions > hi + self.embargo_days)
+                train = positions[keep]
+            yield train, test
+
+
+def purged_embargoed_cv(
+    X: pd.DataFrame,
+    y: Optional[pd.Series] = None,
+    n_splits: int = 5,
+    purge_days: int = 0,
+    embargo_days: int = 0,
+) -> PurgedEmbargoedCV:
+    """Build the purged and embargoed splitter that StackingRegressor uses by default."""
+    return PurgedEmbargoedCV(X.index, n_splits=n_splits, purge_days=purge_days, embargo_days=embargo_days)
