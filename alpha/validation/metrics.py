@@ -143,12 +143,14 @@ def calculate_sortino(
     # Calculate excess returns
     excess_returns = returns - risk_free_rate / periods_per_year
     
-    # Calculate downside deviation
-    downside_returns = excess_returns[excess_returns < target_return]
-    if len(downside_returns) == 0:
+    # Downside deviation: shortfall below the target, averaged over EVERY period
+    # (Sortino and Price 1994). Averaging over losing periods only overstated it.
+    excess_returns = excess_returns.dropna()
+    shortfall = np.minimum(excess_returns - target_return, 0.0)
+    if not (shortfall < 0).any():
         return np.inf if excess_returns.mean() > 0 else 0.0
     
-    downside_deviation = np.sqrt(np.mean(downside_returns**2))
+    downside_deviation = np.sqrt(np.mean(shortfall**2))
     
     if downside_deviation == 0:
         return 0.0
@@ -181,7 +183,12 @@ def calculate_calmar(
         returns = pd.Series(returns)
     
     # Calculate annualized return
+    returns = returns.dropna()
+    if len(returns) == 0:
+        return 0.0
     total_return = (1 + returns).prod() - 1
+    if total_return <= -1:
+        return -np.inf
     n_periods = len(returns)
     annualized_return = (1 + total_return) ** (periods_per_year / n_periods) - 1
     
@@ -215,8 +222,12 @@ def calculate_max_drawdown(
     if isinstance(returns, np.ndarray):
         returns = pd.Series(returns)
     
-    # Calculate cumulative returns
-    cum_returns = (1 + returns).cumprod()
+    # Equity curve that starts at 1.0, so a loss in the very first period
+    # counts as drawdown from the starting capital.
+    returns = returns.dropna()
+    if len(returns) == 0:
+        return 0.0
+    cum_returns = pd.concat([pd.Series([1.0]), (1 + returns).cumprod().reset_index(drop=True)], ignore_index=True)
     
     # Calculate running maximum
     running_max = cum_returns.expanding().max()
@@ -535,8 +546,12 @@ def calculate_ulcer_index(
     if isinstance(returns, np.ndarray):
         returns = pd.Series(returns)
     
-    # Calculate cumulative returns
-    cum_returns = (1 + returns).cumprod()
+    # Equity curve that starts at 1.0, so a loss in the very first period
+    # counts as drawdown from the starting capital.
+    returns = returns.dropna()
+    if len(returns) == 0:
+        return 0.0
+    cum_returns = pd.concat([pd.Series([1.0]), (1 + returns).cumprod().reset_index(drop=True)], ignore_index=True)
     
     # Calculate running maximum
     running_max = cum_returns.expanding().max()
@@ -577,7 +592,12 @@ def calculate_martin_ratio(
         returns = pd.Series(returns)
     
     # Calculate annualized return
+    returns = returns.dropna()
+    if len(returns) == 0:
+        return 0.0
     total_return = (1 + returns).prod() - 1
+    if total_return <= -1:
+        return -np.inf
     n_periods = len(returns)
     annualized_return = (1 + total_return) ** (periods_per_year / n_periods) - 1
     
@@ -1155,4 +1175,91 @@ def calculate_brinson_attribution(
         'total': total_df,
         'by_asset': by_asset,
         'by_sector': by_sector
+    }
+
+
+
+# ---------------------------------------------------------------------------
+# Multiple-testing aware Sharpe (Bailey and Lopez de Prado)
+# ---------------------------------------------------------------------------
+
+_EULER_GAMMA = 0.5772156649015329
+
+
+def _sharpe_moments(returns):
+    r = pd.Series(np.asarray(returns, dtype=float)).dropna().to_numpy()
+    n = len(r)
+    if n < 3:
+        return n, None, 0.0, 3.0
+    std = r.std(ddof=1)
+    if std == 0:
+        return n, None, 0.0, 3.0
+    c = r - r.mean()
+    m2 = np.mean(c ** 2)
+    skew = np.mean(c ** 3) / m2 ** 1.5
+    kurt = np.mean(c ** 4) / m2 ** 2
+    return n, r.mean() / std, skew, kurt
+
+
+def calculate_expected_max_sharpe(n_trials: int, sr_variance: float) -> float:
+    """SR0: the expected best per-period Sharpe among ``n_trials`` skill-less variants."""
+    from scipy.stats import norm
+
+    n_trials = int(n_trials)
+    if n_trials < 1:
+        raise ValueError("n_trials must be >= 1")
+    if n_trials == 1:
+        return 0.0
+    z1 = norm.ppf(1.0 - 1.0 / n_trials)
+    z2 = norm.ppf(1.0 - 1.0 / (n_trials * np.e))
+    return float(np.sqrt(sr_variance) * ((1.0 - _EULER_GAMMA) * z1 + _EULER_GAMMA * z2))
+
+
+def calculate_probabilistic_sharpe(
+    returns: Union[pd.Series, np.ndarray],
+    benchmark_sharpe: float = 0.0,
+) -> Optional[float]:
+    """
+    PSR: probability that the true per-period Sharpe exceeds ``benchmark_sharpe``,
+    adjusted for skew and fat tails. Returns None when it cannot be computed.
+    """
+    from scipy.stats import norm
+
+    n, sr, skew, kurt = _sharpe_moments(returns)
+    if sr is None:
+        return None
+    denom = 1.0 - skew * sr + (kurt - 1.0) / 4.0 * sr * sr
+    if denom <= 0:
+        return None
+    return float(norm.cdf((sr - benchmark_sharpe) * np.sqrt(n - 1) / np.sqrt(denom)))
+
+
+def calculate_deflated_sharpe(
+    returns: Union[pd.Series, np.ndarray],
+    n_trials: int,
+    sr_variance: Optional[float] = None,
+) -> Dict[str, Optional[float]]:
+    """
+    Deflated Sharpe Ratio (Bailey and Lopez de Prado, 2014).
+
+    Picking the best of ``n_trials`` backtests inflates its Sharpe. SR0 is the
+    best Sharpe that luck alone would give across those trials; the strategy
+    clears the bar only if its own Sharpe beats SR0. ``sr_variance`` is the
+    variance of the Sharpe estimates across the trials; without it the null
+    variance of one estimate, 1/(n-1), is used.
+
+    Returns per-period ``sharpe``, ``sr0``, ``deflated_sharpe`` (sharpe - sr0,
+    must be above 0) and ``dsr_probability`` (P(true SR > SR0)).
+    """
+    n, sr, _, _ = _sharpe_moments(returns)
+    if sr is None:
+        return {"sharpe": None, "sr0": None, "deflated_sharpe": None, "dsr_probability": None}
+    if sr_variance is None:
+        sr_variance = 1.0 / max(n - 1, 1)
+    sr0 = calculate_expected_max_sharpe(n_trials, sr_variance)
+    return {
+        "sharpe": float(sr),
+        "sr0": sr0,
+        "deflated_sharpe": float(sr - sr0),
+        "dsr_probability": calculate_probabilistic_sharpe(returns, sr0),
     }
